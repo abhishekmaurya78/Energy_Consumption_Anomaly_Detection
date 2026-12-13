@@ -10,17 +10,17 @@ import zipfile
 
 app = FastAPI()
 
-# Static files aur templates
+# Static files and templates
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
-# Dataset load karo zip se
+# Loading Dataset for zip file
 print("Loading dataset...")
 with zipfile.ZipFile("household_power_consumption.zip") as z:
     with z.open("household_power_consumption.txt") as f:
         df = pd.read_csv(f, sep=";", na_values="?")
 
-# Data clean karo
+# Data clean
 df = df[['Date', 'Time', 'Global_active_power']].dropna()
 df['Global_active_power'] = pd.to_numeric(df['Global_active_power'], errors='coerce')
 df = df.dropna()
@@ -31,13 +31,13 @@ df = df.dropna(subset=['Datetime']).set_index('Datetime')
 hourly = df['Global_active_power'].resample('h').mean().dropna()
 print(f"Hourly readings: {len(hourly)}")
 
-# Model train karo
+# Model train 
 X = hourly.values.reshape(-1, 1)
 model = IsolationForest(contamination=0.05, random_state=42)
 model.fit(X)
 preds = model.predict(X)
 
-# Results store karo
+# Store Results
 result = pd.DataFrame({
     'Energy_Consumption': hourly.values,
     'Prediction': preds
